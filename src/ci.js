@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { writablePath } from './sync.js';
+import { writablePath } from './backup.js';
 import { version } from './version.js';
 
 export function initCiWorkflow(dir = '.', { force, sarif, strict, syncCheck } = {}) {

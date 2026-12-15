@@ -5,6 +5,7 @@ import { applyFixes } from './fix.js';
 import { scanSecrets, checkIgnore, checkInstructions, checkSkill } from './checks/content.js';
 
 export { listWorkspace };
+export { listBackups, rollbackLatest } from './backup.js';
 export { initWorkspace, syncInstructions } from './sync.js';
 export { formatReport } from './formatters.js';
 export { version };
