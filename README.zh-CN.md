@@ -27,6 +27,14 @@ agent-doctor sync . --targets claude,copilot --check
 
 **同步会覆盖目标文件的全部内容。** 默认读取 `AGENTS.md`，添加托管注释后写入 `CLAUDE.md`、`.cursorrules`、`.github/copilot-instructions.md`、`GEMINI.md` 和 `.windsurfrules`。`--dry-run` 仅预览，`--check` 仅检查差异。
 
+## 全局配置检查
+
+运行 `agent-doctor list --global` 查看文件清单，运行 `agent-doctor check --global` 检查当前用户的主目录。两条命令都可加 `--home ./sample-home` 指定其他目录。
+
+全局模式检查 `.codex/config.toml`、`.cursor/mcp.json` 以及 `.agents`、`.claude`、`.codex` 下的 `skills/*/SKILL.md`。仅当顶层含有 `mcpServers` 或 `servers` 时，才纳入 `.claude/settings.json`、`.claude.json` 和 `.gemini/settings.json`。
+
+全局模式只运行 AD001 至 AD004 和 AD006，跳过 AD005、AD007、AD008。全局检查只读，与 `--fix` 同用时返回 2。JavaScript 可调用 `checkGlobal({ homeDir })` 或 `checkWorkspace('.', { global: true, homeDir })`。
+
 ## 检查规则
 
 | 编号 | 级别 | 内容 |
@@ -38,6 +46,9 @@ agent-doctor sync . --targets claude,copilot --check
 | AD005 | 警告 | 多份指令内容不一致或存在空文件 |
 | AD006 | 错误或警告 | 技能元数据缺失、名称格式或目录名不匹配 |
 | AD007 | 警告 | 本地敏感文件未被 `.gitignore` 覆盖 |
+| AD008 | 警告 | 项目 MCP 的 `command`、`args`、`cwd` 或 `env` 值使用了特定用户的主目录绝对路径 |
+
+遇到 AD008 时，可将 `C:\Users\name`、`/Users/name` 或 `/home/name` 下的路径改为工作区相对路径、PATH 中的命令或工具支持的环境变量（如 `${HOME}`）。如需忽略，在 `.agent-doctor.json` 中设置 `"ignoreRules": ["AD008"]`。
 
 检查支持 `text`、`json`、`sarif`。成功返回 0，发现错误或 `sync --check` 发现差异返回 1，参数或运行异常返回 2。`--strict` 会将警告也计入失败。可在 CI 中运行 `npm test` 和 `npm run self-check`。
 
@@ -51,9 +62,11 @@ agent-doctor sync . --targets claude,copilot --check
 - **AD005** 仅重新同步已配置且带有 agent-doctor 托管头的现有目标文件。手写文件保持原样，缺失的目标不会自动创建。
 - **AD006** 根据合法的短横线分隔小写目录名，修改或补充 YAML 文件头中的简单 `name` 字段。缺失的描述、损坏或含义不明确的文件头需手动处理。
 
-AD001 至 AD004 均需手动处理。修复时会跳过检测到密钥的文件，也不会从指令源复制检测到的密钥。
+AD001 至 AD004 和 AD008 均需手动处理。修复时会跳过检测到密钥的文件，也不会从指令源复制检测到的密钥。
 
 ## GitHub Actions
+
+运行 `agent-doctor init-ci [dir] [--force] [--sarif] [--strict] [--sync-check]` 生成 `.github/workflows/agent-doctor.yml`，在推送和拉取请求时检查。使用 `--strict` 将警告计入失败，`--sync-check` 检查指令差异，`--sarif` 上传扫描结果。覆盖已有文件需要 `--force`。也可调用 `initCiWorkflow('.', { sarif: true, strict: true, syncCheck: true })`。
 
 在 Ubuntu 或 Windows 上使用组合 Action，无需安装 npm 包。以下示例在检查失败时仍会上传 SARIF。上传步骤需要启用 GitHub Code Scanning，并允许工作流写入安全事件。
 
@@ -69,7 +82,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: maqinag/agent-doctor@v0.2.0
+      - uses: maqinag/agent-doctor@v0.3.0
         id: doctor
         with:
           path: '.'
