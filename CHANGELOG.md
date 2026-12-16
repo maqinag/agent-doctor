@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added read-only `sync --plan` with a per-target summary in text or JSON, without printing instruction content or creating backups.
+- Fixed `sync --check` text output to identify protected targets, and avoided building write payloads during previews.
+
 ## v0.3.0
 
 - Added read-only global MCP and skill discovery with `check --global`, `list --global`, `--home` and `checkGlobal()`.
